@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexus · JARVIS</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{--a:#adceff;--line:#ffffff20;margin:0;background:#090c12;color:#eff3fa;font:15px/1.55 system-ui,sans-serif;color-scheme:dark}
+body:before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 40% 30%,color-mix(in srgb,var(--a) 7%,transparent),transparent 70%);z-index:-1}
+header,nav,footer,.row,.brand,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer,.row{justify-content:space-between}
+header{padding:19px 4%;border-bottom:1px solid var(--line)}.brand{font-size:17px;letter-spacing:4px;font-weight:650}svg{color:var(--a)}
+main,footer{width:92%;max-width:1480px;margin:auto}main{padding:36px 0 22px}
+small,output,.tag,footer{font:12px/1.6 ui-monospace,monospace;letter-spacing:1px;color:#a3afbf}
+.tag,output{color:var(--a)}h1{font-size:clamp(32px,4vw,60px);line-height:1.1;font-weight:480;letter-spacing:-.05em;margin:9px 0 24px}
+button,select,a,input,textarea{font:inherit;color:inherit;background:#121720;border:1px solid var(--line);border-radius:8px;padding:9px 14px;max-width:100%}
+button,select,a{cursor:pointer;font-size:14px;text-decoration:none}button:hover,a:hover,button.active,nav a.active{border-color:var(--a);color:var(--a)}
+nav a{background:none;border:0;color:#9aa7b7;padding:5px 10px}button.primary{background:var(--a);color:#09121c;font-weight:600}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#080c13}
+figure{margin:0;min-width:0;position:relative;min-height:490px;display:flex;flex-direction:column}canvas{width:100%;height:100%;position:absolute;inset:0;touch-action:none}
+aside{padding:26px;background:#10151df5;border-left:1px solid var(--line);min-width:0}
+h2{font-weight:500;font-size:23px;margin:0 0 12px}p{color:#aab7c8;margin:8px 0 18px}label{display:block;margin:17px 0 9px}
+input,textarea,aside select{width:100%;accent-color:var(--a);margin-top:6px}input[type=range]{padding:0}textarea{resize:vertical}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0}#read{white-space:pre-line;color:var(--a);font:14px/1.8 monospace;margin:16px 0;overflow-wrap:anywhere}
+#cap{position:absolute;top:18px;left:20px;pointer-events:none}#status{padding-top:8px;color:var(--a)}.tools{margin-bottom:15px;gap:6px}
+footer{padding:0 0 25px}#dialog{border:1px solid var(--line);width:min(90%,600px);background:#111721;border-radius:14px;color:inherit}dialog::backdrop{background:#000b}
+#list article{padding:12px 0;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}a.link{display:block;margin:10px 0}
+@media(max-width:890px){.layout{grid-template-columns:1fr}aside{border:0;border-top:1px solid var(--line);padding:18px}figure{min-height:0;height:clamp(330px,60vw,520px)}nav{gap:0}header{padding:14px 4%}main{padding-top:22px}button,nav a{padding:8px;font-size:13px}.tools{gap:5px}}
+</style></head><body>
+<header><div class="brand"><svg width="34" height="34" fill="none" stroke="currentColor" viewBox="-18 -18 36 36"><ellipse rx="16" ry="7" transform="rotate(45)"/><ellipse rx="16" ry="7" transform="rotate(-45)"/><circle r="3" fill="currentColor"/></svg>NEXUS</div><nav><a class="" href="https://jarvis-cosmos.clymber-lab.workers.dev">Cosmos</a><a class="" href="https://jarvis-genesis.clymber-lab.workers.dev">Genesis</a><a class="" href="https://jarvis-forge.clymber-lab.workers.dev">Forge</a><a class="active" href="https://jarvis-nexus.clymber-lab.workers.dev">Nexus</a></nav><button id="historyBtn">Notebook ↗</button></header>
+<main><div class="tag">JARVIS &nbsp; / &nbsp; RESEARCH LIBRARY</div><div class="row"><h1 id="heading"></h1><div class="tools" id="tabs"></div></div>
+<div class="layout"><figure><canvas id="art" aria-label="Interactive model"></canvas><small id="cap"></small></figure>
+<aside><div id="panel"></div><div id="read" aria-live="off"></div><hr><div class="tools"><button class="primary" id="save">Save snapshot</button><button id="pause">Pause</button><button id="reset">Reset</button></div><div id="status" role="status"></div></aside></div></main>
+<footer><span>LOCAL SESSION &nbsp; / &nbsp; Saved in this browser</span><div><button id="photo">Save PNG</button> <button id="export">Export JSON</button></div></footer>
+<dialog id="dialog"><div class="row"><h2>Notebook</h2><button id="closeBtn">Close</button></div><div id="list"></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), c=$('art'),g=c.getContext('2d'),a='#adceff',site='Nexus',pi=Math.PI,tau=pi*2,{sin,cos,sqrt}=Math;
+let w,h,t=0,mode,paused=false,settings={},records=[],angle=0,drag=null,prev=0;
+try{records=JSON.parse(localStorage.getItem(site+'-notes')||'[]')}catch{}
+function drawLine(points,color=a,width=1){g.beginPath();for(const p of points)g.lineTo(...p);g.strokeStyle=color;g.lineWidth=width;g.stroke()}
+function dot(x,y,r,color,blur=0){g.shadowBlur=blur;g.shadowColor=g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,tau);g.fill();g.shadowBlur=0}
+function txt(s,x,y,color='#bacedf',size=12){g.fillStyle=color;g.font=size+'px monospace';g.textAlign='center';g.fillText(s,x,y)}
+function glow(x,y,r,color){let gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,color);gr.addColorStop(1,'transparent');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}
+function grid(){for(let i=w/2%28;i<w;i+=28)drawLine([[i,0],[i,h]],'#a2caff10');for(let i=h/2%28;i<h;i+=28)drawLine([[0,i],[w,i]],'#a2caff10')}
+const path=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n));
+function slider(key,title,min,max,step,value){return '<label><span class="row">'+title+'<output id="o'+key+'"></output></span><input type="range" id="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'"></label>'}
+function panel(title,desc,html,caption){$('panel').innerHTML='<h2>'+title+'</h2><p>'+desc+'</p>'+html;$('cap').textContent=caption;$('read').textContent='';for(let el of $('panel').querySelectorAll('input[type=range]')){el.value=settings[el.id]??el.value;el.oninput=()=>{$('o'+el.id).textContent=el.value;settings[el.id]=+el.value;render()};settings[el.id]=+el.value;$('o'+el.id).textContent=el.value}}
+function report(s){if($('read').textContent!==s)$('read').textContent=s}
+function note(s){$('status').textContent=s}
+function store(){try{localStorage.setItem(site+'-notes',JSON.stringify(records));return true}catch{note('Storage unavailable. Export JSON to keep this session.');return false}}
+function entry(){return {site,mode,settings:structuredClone(settings),result:$('read').textContent,date:new Date().toISOString()}}
+function save(){records.unshift(entry());if(store())note('Saved to your notebook.')}
+function download(data,name){let link=document.createElement('a');link.href=URL.createObjectURL(data);link.download=site+'-'+name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
+$('export').onclick=()=>download(new Blob([JSON.stringify([entry(),...records],null,2)],{type:'application/json'}),'records.json');
+$('photo').onclick=()=>c.toBlob(b=>download(b,mode+'.png'));
+$('save').onclick=save;
+$('historyBtn').onclick=()=>{let list=$('list');list.textContent=records.length?'':'Save a snapshot to revisit it here.';records.forEach((r,i)=>{let row=document.createElement('article');row.textContent=r.mode+' · '+new Date(r.date).toLocaleString()+' · '+(r.settings.title||r.result).slice(0,90)+' ';for(let action of ['Restore','Delete']){let btn=document.createElement('button');btn.textContent=action;btn.onclick=()=>{if(action==='Restore'){openMode(r.mode,structuredClone(r.settings));$('dialog').close()}else{records.splice(i,1);store();row.remove();render()}};row.append(btn)}list.append(row)});$('dialog').showModal()};
+$('closeBtn').onclick=()=>$('dialog').close();
+function pause(v){paused=v;$('pause').textContent=paused?'Resume':'Pause'}
+$('pause').onclick=()=>pause(!paused);$('reset').onclick=()=>openMode(mode);
+function openMode(id,data={}){mode=Object.hasOwn(modes,id)?id:Object.keys(modes)[0];settings=data;t=angle=0;pause(matchMedia('(prefers-reduced-motion: reduce)').matches);note('');$('heading').textContent=modes[mode][0];$('tabs').replaceChildren();for(let k in modes){let b=document.createElement('button');b.textContent=modes[k][1];b.className=k===mode?'active':'';b.onclick=()=>openMode(k);$('tabs').append(b)}history.replaceState(null,'','#'+mode);c.onpointerdown=e=>{drag=e.offsetX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag!==null){angle+=(e.offsetX-drag)/100;drag=e.offsetX;render()}};c.onpointerup=c.onpointercancel=()=>drag=null;$('pause').hidden=false;setup();render()}
+function render(){if(!w)return;g.fillStyle='#080c13';g.fillRect(0,0,w,h);g.save();model(w/2,h/2,Math.min(w,h)*.41);g.restore()}
+function frame(now){if(!document.hidden&&!paused&&now-prev>=33){t+=Math.min(.05,(now-prev)/1000);prev=now;render()}requestAnimationFrame(frame)}
+@module
+new ResizeObserver(()=>{let d=Math.min(devicePixelRatio,1.6);w=c.clientWidth;h=c.clientHeight;c.width=w*d;c.height=h*d;g.setTransform(d,0,0,d,0,0);render()}).observe(c);
+openMode(location.hash.slice(1));window.onhashchange=()=>openMode(location.hash.slice(1));requestAnimationFrame(frame);
+</script></body></html>
