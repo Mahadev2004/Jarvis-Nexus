@@ -21,10 +21,31 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0}#read{white-space:pre
 footer{padding:0 0 25px}#dialog{border:1px solid var(--line);width:min(90%,600px);background:#111721;border-radius:14px;color:inherit}dialog::backdrop{background:#000b}
 #list article{padding:12px 0;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}a.link{display:block;margin:10px 0}
 @media(max-width:890px){.layout{grid-template-columns:1fr}aside{border:0;border-top:1px solid var(--line);padding:18px}figure{min-height:0;height:clamp(330px,60vw,520px)}nav{gap:0}header{padding:14px 4%}main{padding-top:22px}button,nav a{padding:8px;font-size:13px}.tools{gap:5px}}
-</style></head><body>
+.deck{display:flex;align-items:center;gap:8px;padding:10px 4% 0;flex-wrap:wrap}.deck span{font:11px monospace;color:var(--a)}.deck button{padding:5px 12px;border-radius:20px}#offline{margin-left:auto;color:#a6b4c6}
+#manual{color:#edf3fa;background:#101722;width:min(520px,92%);border:1px solid var(--line);border-radius:18px;padding:25px}#manual form{display:flex;gap:6px}#manual input{margin:0;min-width:0}
+#pointer{position:absolute;background:#fff;border-radius:100%;width:14px;height:14px;pointer-events:none;box-shadow:0 0 18px var(--a);z-index:4}
+main{padding-top:20px}#tabs{max-width:100%}#read{white-space:pre-wrap}#panel{overflow-wrap:anywhere}
+.atlas .layout,.atlas figure{position:absolute;inset:0;border:0;border-radius:0;min-height:100svh}
+.atlas aside,.atlas footer,.atlas main>.tag,.atlas #cap{display:none}
+.atlas header,.atlas .deck,.atlas main>.row{position:relative;z-index:1;border:0}
+.atlas main{position:static}.atlas main>.row{position:absolute;left:4%;bottom:3vh;width:92%;display:block;pointer-events:none}
+.atlas #tabs{pointer-events:auto;gap:8px}.atlas #tabs button{border-radius:26px;background:#0c111ccb;backdrop-filter:blur(9px);padding:8px 14px}
+.atlas h1{font-weight:280;font-size:clamp(32px,3.6vw,58px);text-shadow:0 1px 12px #040514;margin:0 0 18px}
+.atlas h1:after{content:'Drag to orbit   ·   Scroll to zoom   ·   Select a world';display:block;letter-spacing:.07em;font:13px system-ui;color:#b7bfda;margin-top:7px}
+.atlas .deck{padding-top:0}.atlas header{padding-bottom:10px}
+.atlas #status{display:none}.atlas #art{cursor:grab}
+@media(max-width:700px){.atlas nav,.atlas #offline{display:none}.atlas #tabs{flex-wrap:nowrap;overflow:auto;margin:0}.atlas #tabs button{white-space:nowrap}.atlas h1{font-size:29px}.atlas h1:after{font-size:10px}.atlas #tabs button{padding:6px 12px}#offline{display:none}.deck{gap:4px}}
+</style></head><body class="Nexus">
 <header><div class="brand"><svg width="34" height="34" fill="none" stroke="currentColor" viewBox="-18 -18 36 36"><ellipse rx="16" ry="7" transform="rotate(45)"/><ellipse rx="16" ry="7" transform="rotate(-45)"/><circle r="3" fill="currentColor"/></svg>NEXUS</div><nav><a class="" href="https://jarvis-cosmos.clymber-lab.workers.dev">Cosmos</a><a class="" href="https://jarvis-genesis.clymber-lab.workers.dev">Genesis</a><a class="" href="https://jarvis-forge.clymber-lab.workers.dev">Forge</a><a class="active" href="https://jarvis-nexus.clymber-lab.workers.dev">Nexus</a></nav><button id="historyBtn">Notebook ↗</button></header>
+<div class="deck"><span id="linkState">Standalone</span><button id="voice" title="Single voice command via browser speech recognition">Speak</button><button id="hands">Hands</button><button id="help">Controls</button><span id="offline"></span></div>
+<dialog id="manual"><div class="row"><h2>Lab controls</h2><button id="dismiss">Close</button></div>
+<form id="commandForm"><input id="command" placeholder="Try “next” or “set mass to 2”" aria-label="Simulation command"><button>Run command</button></form>
+<p>Open a lab through JARVIS Vision or Classic and allow the local connection. Say “Jarvis, pause simulation”, “resume”, “rotate left”, “next”, “set gravity to 3.7” or “save snapshot”. Keep this tab focused. Readings saved while linked sync to Nexus in this JARVIS session.</p>
+<p>Speak listens once through your browser, which may send audio to its speech provider. For continuous control use JARVIS.</p>
+<p>Hands starts local camera tracking. Pinch and drag horizontally to turn or vertically to adjust the first slider. Pinch with both hands to zoom. Hold a fist to pause, a palm to resume, or two fingers to advance. Pinch to select a world or graph node, or draw on the board. Changing tabs stops the camera.</p>
+<p>Models are illustrative. Notebook data stays in this browser. The first camera session downloads MediaPipe. <a href="https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE" target="_blank" rel="noopener">Licence</a></p></dialog>
 <main><div class="tag">JARVIS &nbsp; / &nbsp; RESEARCH LIBRARY</div><div class="row"><h1 id="heading"></h1><div class="tools" id="tabs"></div></div>
-<div class="layout"><figure><canvas id="art" aria-label="Interactive model"></canvas><small id="cap"></small></figure>
+<div class="layout"><figure><i id="pointer" hidden></i><canvas id="art" aria-label="Interactive model"></canvas><small id="cap"></small></figure>
 <aside><div id="panel"></div><div id="read" aria-live="off"></div><hr><div class="tools"><button class="primary" id="save">Save snapshot</button><button id="pause">Pause</button><button id="reset">Reset</button></div><div id="status" role="status"></div></aside></div></main>
 <footer><span>LOCAL SESSION &nbsp; / &nbsp; Saved in this browser</span><div><button id="photo">Save PNG</button> <button id="export">Export JSON</button></div></footer>
 <dialog id="dialog"><div class="row"><h2>Notebook</h2><button id="closeBtn">Close</button></div><div id="list"></div></dialog>
@@ -45,7 +66,7 @@ function report(s){if($('read').textContent!==s)$('read').textContent=s}
 function note(s){$('status').textContent=s}
 function store(){try{localStorage.setItem(site+'-notes',JSON.stringify(records));return true}catch{note('Storage unavailable. Export JSON to keep this session.');return false}}
 function entry(){return {site,mode,settings:structuredClone(settings),result:$('read').textContent,date:new Date().toISOString()}}
-function save(){records.unshift(entry());if(store())note('Saved to your notebook.')}
+function save(){records.unshift(entry());if(store()){note('Saved to your notebook.');shareReading(records[0])}}
 function download(data,name){let link=document.createElement('a');link.href=URL.createObjectURL(data);link.download=site+'-'+name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
 $('export').onclick=()=>download(new Blob([JSON.stringify([entry(),...records],null,2)],{type:'application/json'}),'records.json');
 $('photo').onclick=()=>c.toBlob(b=>download(b,mode+'.png'));
@@ -54,10 +75,12 @@ $('historyBtn').onclick=()=>{let list=$('list');list.textContent=records.length?
 $('closeBtn').onclick=()=>$('dialog').close();
 function pause(v){paused=v;$('pause').textContent=paused?'Resume':'Pause'}
 $('pause').onclick=()=>pause(!paused);$('reset').onclick=()=>openMode(mode);
-function openMode(id,data={}){mode=Object.hasOwn(modes,id)?id:Object.keys(modes)[0];settings=data;t=angle=0;pause(matchMedia('(prefers-reduced-motion: reduce)').matches);note('');$('heading').textContent=modes[mode][0];$('tabs').replaceChildren();for(let k in modes){let b=document.createElement('button');b.textContent=modes[k][1];b.className=k===mode?'active':'';b.onclick=()=>openMode(k);$('tabs').append(b)}history.replaceState(null,'','#'+mode);c.onpointerdown=e=>{drag=e.offsetX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag!==null){angle+=(e.offsetX-drag)/100;drag=e.offsetX;render()}};c.onpointerup=c.onpointercancel=()=>drag=null;$('pause').hidden=false;setup();render()}
-function render(){if(!w)return;g.fillStyle='#080c13';g.fillRect(0,0,w,h);g.save();model(w/2,h/2,Math.min(w,h)*.41);g.restore()}
-function frame(now){if(!document.hidden&&!paused&&now-prev>=33){t+=Math.min(.05,(now-prev)/1000);prev=now;render()}requestAnimationFrame(frame)}
+function openMode(id,data={}){mode=Object.hasOwn(modes,id)?id:Object.keys(modes)[0];settings=data;t=angle=0;zoom=1;drag=null;document.body.classList.toggle('atlas',mode==='universe');pause(matchMedia('(prefers-reduced-motion: reduce)').matches);note('');$('heading').textContent=modes[mode][0];$('tabs').replaceChildren();for(let k in modes){let b=document.createElement('button');b.textContent=modes[k][1];b.className=k===mode?'active':'';b.onclick=()=>openMode(k);$('tabs').append(b)}history.replaceState(null,'','#'+mode);c.onpointerdown=e=>{drag=e.offsetX;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag!==null){angle+=(e.offsetX-drag)/100;drag=e.offsetX;render()}};c.onpointerup=c.onpointercancel=()=>drag=null;$('pause').hidden=false;setup();render()}
+function render(){if(!w)return;g.fillStyle='#080c13';g.fillRect(0,0,w,h);g.save();if(mode!=="board"&&site!=="Nexus"&&mode!=="universe"){g.translate(w/2,h/2);g.scale(zoom,zoom);g.translate(-w/2,-h/2)}model(w/2,h/2,Math.min(w,h)*.41);g.restore()}
+function frame(now){if(!document.hidden&&!paused&&now-prev>=(mode==="universe"?42:33)){t+=Math.min(.05,(now-prev)/1000);prev=now;render()}requestAnimationFrame(frame)}
 @module
+@controls
+@hands
 new ResizeObserver(()=>{let d=Math.min(devicePixelRatio,1.6);w=c.clientWidth;h=c.clientHeight;c.width=w*d;c.height=h*d;g.setTransform(d,0,0,d,0,0);render()}).observe(c);
-openMode(location.hash.slice(1));window.onhashchange=()=>openMode(location.hash.slice(1));requestAnimationFrame(frame);
+openMode(boot[0]);listen();window.onhashchange=()=>openMode(location.hash.slice(1));requestAnimationFrame(frame);
 </script></body></html>
